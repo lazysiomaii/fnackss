@@ -1,0 +1,3324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>fnacks - Barcode Food Scanner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/quagga/0.12.1/quagga.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            background: transparent; /* Removed fixed background */
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0; /* Removed padding to adapt to full screen */
+            margin: 0; /* Ensure no default margin */
+        }
+        
+        .signin-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, #1a1a1a 0%, #111111 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1100;
+            opacity: 1;
+            transition: opacity 0.8s ease-in-out;
+        }
+        
+        .signin-screen.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .signin-card {
+            background: rgba(42, 42, 42, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 25px;
+            padding: 40px;
+            width: 400px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+        
+        .signin-title {
+            font-size: 32px;
+            font-weight: 300;
+            letter-spacing: 2px;
+            color: #ffffff;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .profile-upload {
+            position: relative;
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 30px;
+            cursor: pointer;
+        }
+        
+        .profile-preview {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 3px solid #6366f1;
+            object-fit: cover;
+            background: #333333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666666;
+            font-size: 24px;
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+
+        .profile-preview img { /* Added for image display */
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .profile-preview:hover {
+            border-color: #8b5cf6;
+            transform: scale(1.05);
+        }
+        
+        .profile-upload input[type="file"] {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+            z-index: 10;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+        
+        .form-group.with-profile {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .form-group.with-profile .profile-mini {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 2px solid #6366f1;
+            object-fit: cover;
+            background: #333333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666666;
+            font-size: 16px;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .form-group.with-profile .profile-mini img { /* Added for image display */
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 15px 20px;
+            background: #333333;
+            border: 1px solid #555555;
+            border-radius: 15px;
+            color: #ffffff;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: #6366f1;
+            background: #2a2a2a;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+        
+        .form-input::placeholder {
+            color: #888888;
+        }
+
+        .form-input.invalid {
+            border-color: #dc2626; /* Red highlight for invalid input */
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+        
+        .custom-checkbox {
+            position: relative;
+            width: 20px;
+            height: 20px;
+        }
+        
+        .custom-checkbox input {
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+        
+        .checkbox-design {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 20px;
+            height: 20px;
+            background: #333333;
+            border: 2px solid #555555;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+        
+        .custom-checkbox input:checked + .checkbox-design {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border-color: #6366f1;
+        }
+        
+        .checkbox-design::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 6px;
+            width: 6px;
+            height: 10px;
+            border: solid white;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .custom-checkbox input:checked + .checkbox-design::after {
+            opacity: 1;
+        }
+        
+        .checkbox-label {
+            color: #cccccc;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        .confirm-btn { /* Renamed from ready-btn for sign-in screen */
+            width: 100%;
+            padding: 15px;
+            background: #555555; /* Default gray */
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: not-allowed; /* Default to not allowed */
+            transition: all 0.3s ease;
+            opacity: 0.7;
+        }
+
+        .confirm-btn.active {
+            background: linear-gradient(135deg, #10b981, #059669); /* Green when active */
+            cursor: pointer;
+            opacity: 1;
+        }
+        
+        .confirm-btn.active:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.3);
+        }
+
+        .ready-btn { /* For allergen survey */
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .ready-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.3);
+        }
+        
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, #1a1a1a 0%, #111111 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 1;
+            transition: opacity 0.8s ease-in-out;
+            display: none;
+        }
+        
+        .loading-screen.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .loading-logo {
+            width: 120px;
+            height: 120px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: visible;
+            box-shadow: 0 12px 35px rgba(99, 102, 241, 0.4), 0 6px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            animation: logoFloat 2s ease-in-out infinite;
+        }
+        
+        .loading-burger {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            transform: scale(1.5);
+        }
+        
+        .loading-burger .burger-bun {
+            width: 32px;
+            height: 8px;
+            background: #f59e0b;
+            border-radius: 4px;
+            animation: burgerAssemble 3s ease-in-out infinite;
+            transition: all 0.8s ease-in-out;
+        }
+        
+        .loading-burger .burger-patty {
+            width: 28px;
+            height: 6px;
+            background: #92400e;
+            border-radius: 3px;
+            animation: burgerAssemble 3s ease-in-out infinite 0.5s;
+            transition: all 0.8s ease-in-out;
+        }
+        
+        .loading-burger .burger-lettuce {
+            width: 30px;
+            height: 4px;
+            background: #16a34a;
+            border-radius: 2px;
+            animation: burgerAssemble 3s ease-in-out infinite 0.25s;
+            transition: all 0.8s ease-in-out;
+        }
+        
+        .loading-burger.scatter .burger-bun:nth-child(1) {
+            transform: translate(-80px, -60px) rotate(-45deg) scale(2);
+            opacity: 0;
+        }
+        
+        .loading-burger.scatter .burger-lettuce:nth-child(2) {
+            transform: translate(70px, -40px) rotate(30deg) scale(2);
+            opacity: 0;
+        }
+        
+        .loading-burger.scatter .burger-patty:nth-child(3) {
+            transform: translate(-60px, 50px) rotate(-30deg) scale(2);
+            opacity: 0;
+        }
+        
+        .loading-burger.scatter .burger-lettuce:nth-child(4) {
+            transform: translate(90px, 40px) rotate(60deg) scale(2);
+            opacity: 0;
+        }
+        
+        .loading-burger.scatter .burger-bun:nth-child(5) {
+            transform: translate(-90px, 80px) rotate(45deg) scale(2);
+            opacity: 0;
+        }
+        
+        @keyframes burgerAssemble {
+            0%, 100% { 
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+            25% { 
+                transform: translateY(-20px) scale(0.8);
+                opacity: 0.7;
+            }
+            50% { 
+                transform: translateY(-10px) scale(1.1);
+                opacity: 0.9;
+            }
+            75% { 
+                transform: translateY(5px) scale(0.95);
+                opacity: 1;
+            }
+        }
+        
+        .loading-logo::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: -100%;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.8), transparent);
+            animation: scanLoading 2s ease-in-out infinite;
+            z-index: 10;
+        }
+        
+        @keyframes logoFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        
+        @keyframes scanLoading {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+        
+        .loading-title {
+            font-size: 40px;
+            font-weight: 300;
+            letter-spacing: 3px;
+            color: #ffffff;
+            text-shadow: 0 3px 12px rgba(0, 0, 0, 0.5);
+            margin-bottom: 50px;
+            animation: titleFade 2s ease-in-out infinite;
+            transition: all 0.8s ease-in-out;
+        }
+        
+        .loading-title.scatter {
+            transform: scale(1.2);
+            opacity: 0;
+        }
+        
+        @keyframes titleFade {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .open-btn {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            padding: 20px 60px;
+            border-radius: 30px;
+            font-size: 20px;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.3);
+            transition: all 0.8s ease-in-out;
+            animation: buttonPulse 2s ease-in-out infinite;
+        }
+        
+        .open-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(99, 102, 241, 0.4);
+        }
+        
+        .open-btn.scatter {
+            transform: scale(1.2);
+            opacity: 0;
+        }
+        
+        @keyframes buttonPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .app-container {
+            width: 100vw; /* Adapt to device width */
+            height: 100vh; /* Adapt to device height */
+            background: #1a1a1a;
+            border-radius: 0; /* Removed border-radius for full screen */
+            box-shadow: none; /* Removed box-shadow for full screen */
+            position: relative;
+            overflow: hidden;
+            opacity: 0;
+            transform: translateY(0) scale(1); /* Removed initial transform */
+            transition: all 1s ease-in-out;
+        }
+        
+        .app-container.show {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+        
+        .floating-header {
+            position: absolute;
+            top: 25px;
+            left: 25px;
+            right: 25px;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .header-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 4px;
+        }
+        
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .coin-display {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 215, 0, 0.1);
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            border-radius: 12px;
+            padding: 4px 8px;
+        }
+        
+        .coin-icon {
+            width: 18px;
+            height: 18px;
+            background: linear-gradient(135deg, #ffd700, #ffb700);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: #8b5a00;
+            font-weight: bold;
+            animation: coinSpin 3s ease-in-out infinite;
+        }
+        
+        @keyframes coinSpin {
+            0%, 100% { transform: rotateY(0deg); }
+            50% { transform: rotateY(180deg); }
+        }
+        
+        .coin-amount {
+            color: #ffd700;
+            font-size: 12px;
+            font-weight: 600;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+        }
+        
+        .coin-animation {
+            position: absolute;
+            top: 50%;
+            right: 25px;
+            color: #ffd700;
+            font-weight: bold;
+            font-size: 16px;
+            pointer-events: none;
+            animation: coinFloat 2s ease-out forwards;
+            z-index: 60;
+        }
+        
+        @keyframes coinFloat {
+            0% {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-50px) scale(1.2);
+                opacity: 0;
+            }
+        }
+        
+        .floating-nav {
+            position: fixed; /* Changed to fixed for persistent visibility */
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(20px);
+            border-radius: 30px;
+            padding: 8px;
+            display: flex;
+            gap: 3px;
+            z-index: 100;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .nav-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666666;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+        }
+        
+        .nav-btn.active {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+            transform: scale(1.1);
+        }
+        
+        .nav-btn:not(.active):hover {
+            color: #cccccc;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        #scanner-container {
+            position: relative;
+            width: 100%;
+            height: 250px;
+            overflow: hidden;
+            border-radius: 20px;
+            background: #111111;
+        }
+        
+        #scanner-container video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .scanner-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 80px;
+            border: 2px solid #6366f1;
+            border-radius: 12px;
+            background: rgba(99, 102, 241, 0.1);
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.3);
+        }
+        
+        .scanner-line {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #6366f1, transparent);
+            animation: scan 2s infinite;
+        }
+        
+        @keyframes scan {
+            0%, 100% { top: 0; opacity: 0; }
+            50% { top: 100%; opacity: 1; }
+        }
+        
+        .content-area {
+            height: 100%;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 25px 25px 120px 25px;
+        }
+        
+        .glass-card {
+            background: rgba(42, 42, 42, 0.9);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        
+        .gradient-btn {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            transition: all 0.3s ease;
+        }
+        
+        .gradient-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(99, 102, 241, 0.3);
+        }
+        
+        .nutrition-bar {
+            transition: width 0.8s ease-in-out;
+            border-radius: 10px;
+        }
+        
+        .food-item {
+            transition: all 0.3s ease;
+        }
+        
+        .food-item:hover {
+            transform: translateY(-2px);
+        }
+        
+        .logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3), 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .burger-logo {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            z-index: 5;
+        }
+        
+        .burger-bun {
+            width: 24px;
+            height: 6px;
+            background: #f59e0b;
+            border-radius: 3px;
+        }
+        
+        .burger-patty {
+            width: 20px;
+            height: 4px;
+            background: #92400e;
+            border-radius: 2px;
+        }
+        
+        .burger-lettuce {
+            width: 22px;
+            height: 3px;
+            background: #16a34a;
+            border-radius: 2px;
+        }
+        
+        .logo::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: -100%;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.8), transparent);
+            animation: scanLogo 3s ease-in-out infinite;
+            z-index: 10;
+        }
+        
+        @keyframes scanLogo {
+            0% { left: -100%; }
+            50% { left: 100%; }
+            100% { left: -100%; }
+        }
+        
+        .app-name {
+            color: white;
+            font-weight: 600;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8), 0 1px 4px rgba(0, 0, 0, 0.9);
+            position: relative;
+        }
+        
+        .app-name::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: textScan 4s ease-in-out infinite;
+        }
+        
+        @keyframes textScan {
+            0% { left: -100%; }
+            50% { left: 100%; }
+            100% { left: -100%; }
+        }
+        
+        .greeting-text {
+            position: absolute;
+            top: 75px;
+            left: 25px;
+            color: #cccccc;
+            font-size: 13px;
+            font-weight: 300;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+        }
+        
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            object-fit: cover;
+            background: #333333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666666;
+            font-size: 12px;
+            overflow: hidden;
+        }
+
+        .user-avatar img { /* Added for image display */
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .user-name {
+            color: white;
+            font-size: 13px;
+            font-weight: 500;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+        }
+        
+        .profile-page-avatar {
+            width: 96px;
+            height: 96px;
+            margin: 0 auto;
+            border-radius: 50%;
+            border: 4px solid #6366f1;
+            background: #333333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.3);
+        }
+
+        .profile-page-avatar img { /* Added for image display */
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #444444;
+            border-radius: 3px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #333333, #2a2a2a);
+            border: 1px solid #444444;
+        }
+        
+        .profile-stat-card {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border: none;
+        }
+        
+        /* Dark theme text colors */
+        .text-dark { color: #ffffff; }
+        .text-gray-dark { color: #cccccc; }
+        .text-gray-light { color: #888888; }
+        .text-gray-lighter { color: #666666; }
+        
+        /* Input styling for dark theme */
+        .dark-input {
+            background: #333333;
+            border: 1px solid #555555;
+            color: #ffffff;
+        }
+        
+        .dark-input:focus {
+            outline: none; /* Removed default outline */
+            border-color: #6366f1;
+            background: #2a2a2a;
+        }
+        
+        .dark-input::placeholder {
+            color: #888888;
+        }
+        
+        .food-item-bg {
+            background: rgba(51, 51, 51, 0.8);
+            border: 1px solid #444444;
+        }
+        
+        .allergen-chip {
+            background: linear-gradient(135deg, #dc2626, #991b1b);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+            display: inline-block;
+            margin: 2px;
+            box-shadow: 0 2px 6px rgba(220, 38, 38, 0.3);
+        }
+        
+        .symptom-chip {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+            display: inline-block;
+            margin: 2px;
+            box-shadow: 0 2px 6px rgba(245, 158, 11, 0.3);
+        }
+
+        .allergen-section {
+            background: rgba(220, 38, 38, 0.1);
+            border: 1px solid rgba(220, 38, 38, 0.3);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .symptom-section {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            border-radius: 16px;
+            padding: 16px;
+        }
+
+        .coin-gain {
+            color: #10b981;
+        }
+
+        .coin-loss {
+            color: #ef4444;
+        }
+
+        .total-coins-display {
+            background: linear-gradient(135deg, #ffd700, #ffb700);
+            color: #8b5a00;
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 8px 25px rgba(255, 215, 0, 0.3);
+        }
+
+        /* Allergy warning popup */
+        .allergy-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(220, 38, 38, 0.95);
+            backdrop-filter: blur(20px);
+            border: 2px solid #dc2626;
+            border-radius: 20px;
+            padding: 30px;
+            z-index: 2000;
+            color: white;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(220, 38, 38, 0.5);
+            animation: popupAppear 0.3s ease-out;
+        }
+
+        @keyframes popupAppear {
+            0% {
+                transform: translate(-50%, -50%) scale(0.8);
+                opacity: 0;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .popup-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1999;
+        }
+
+        /* Pet Shop */
+        .pet-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .pet-card {
+            background: rgba(51, 51, 51, 0.8);
+            border: 1px solid #444444;
+            border-radius: 16px;
+            padding: 16px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .pet-card:hover {
+            transform: translateY(-2px);
+            border-color: #6366f1;
+        }
+
+        .pet-card.owned {
+            border-color: #10b981;
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        .pet-card.insufficient {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .pet-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .pet-name {
+            color: #ffffff;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .pet-price {
+            color: #ffd700;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .buy-btn {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 500;
+            margin-top: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .buy-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .buy-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .owned-btn {
+            background: #10b981;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 500;
+            margin-top: 8px;
+        }
+
+        .equip-btn {
+            background: linear-gradient(135deg, #8b5cf6, #6366f1);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 500;
+            margin-left: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .unequip-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 500;
+            margin-left: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        /* Pet roaming */
+        .pet {
+            position: absolute;
+            font-size: 24px;
+            z-index: 40;
+            cursor: pointer;
+            transition: all 2s ease-in-out;
+            animation: petWalk 10s linear infinite;
+        }
+
+        @keyframes petWalk {
+            0% { 
+                left: -50px; 
+                transform: translateY(0px);
+            }
+            25% { 
+                left: 25%; 
+                transform: translateY(-10px);
+            }
+            50% { 
+                left: 50%; 
+                transform: translateY(5px);
+            }
+            75% { 
+                left: 75%; 
+                transform: translateY(-5px);
+            }
+            100% { 
+                left: calc(100% + 50px); 
+                transform: translateY(0px);
+            }
+        }
+
+        .pet-tip {
+            position: absolute;
+            background: rgba(42, 42, 42, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 12px;
+            color: white;
+            font-size: 12px;
+            max-width: 200px;
+            z-index: 41;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            animation: tipAppear 0.3s ease-out;
+            cursor: pointer;
+        }
+
+        @keyframes tipAppear {
+            0% {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .pet-tip::before {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 20px;
+            width: 0;
+            height: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-top: 6px solid rgba(42, 42, 42, 0.95);
+        }
+
+        /* Celebration */
+        .celebration-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 1500;
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #ffd700;
+            animation: confetti-fall 3s linear infinite;
+        }
+
+        @keyframes confetti-fall {
+            0% {
+                transform: translateY(-100vh) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        .celebration-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(16, 185, 129, 0.95);
+            backdrop-filter: blur(20px);
+            border: 2px solid #10b981;
+            border-radius: 20px;
+            padding: 30px;
+            z-index: 1501;
+            color: white;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(16, 185, 129, 0.5);
+            animation: celebrationAppear 0.5s ease-out;
+            cursor: pointer;
+        }
+
+        @keyframes celebrationAppear {
+            0% {
+                transform: translate(-50%, -50%) scale(0.5);
+                opacity: 0;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .credits {
+            background: rgba(51, 51, 51, 0.3);
+            border: 1px solid #444444;
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 20px;
+        }
+
+        /* Allergen Survey specific styles */
+        .allergen-survey {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, #1a1a1a 0%, #111111 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1100;
+            opacity: 1;
+            transition: opacity 0.8s ease-in-out;
+            display: none; /* Hidden by default, shown by JS */
+        }
+
+        .allergen-survey.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .survey-card {
+            background: rgba(42, 42, 42, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 25px;
+            padding: 40px;
+            width: 400px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        .survey-title {
+            font-size: 32px;
+            font-weight: 300;
+            letter-spacing: 2px;
+            color: #ffffff;
+            margin-bottom: 15px;
+        }
+
+        .survey-subtitle {
+            font-size: 16px;
+            color: #cccccc;
+            margin-bottom: 30px;
+        }
+
+        .allergen-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .allergen-option {
+            background: #333333;
+            border: 1px solid #555555;
+            border-radius: 15px;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .allergen-option:hover {
+            border-color: #6366f1;
+            background: #2a2a2a;
+        }
+
+        .allergen-option.selected {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border-color: #6366f1;
+            box-shadow: 0 5px 15px rgba(99, 102, 241, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .allergen-checkbox {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid #888888;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: transparent;
+            transition: all 0.3s ease;
+        }
+
+        .allergen-option.selected .allergen-checkbox {
+            background: white;
+            border-color: white;
+            color: #6366f1;
+        }
+
+        .allergen-label {
+            color: #ffffff;
+            font-size: 16px;
+            flex-grow: 1;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+    <!-- Sign In Screen -->
+    <div id="signinScreen" class="signin-screen">
+        <div class="signin-card">
+            <h1 class="signin-title">welcome to fnacks</h1>
+            
+            <div class="profile-upload">
+                <div id="profilePreview" class="profile-preview">
+                    <i class="fas fa-user"></i>
+                </div>
+                <input type="file" id="profileInput" accept=".png,.jpg,.jpeg,image/png,image/jpg,image/jpeg" onchange="handleProfileUpload(event)">
+            </div>
+            
+            <div class="form-group with-profile">
+                <div id="profileMini" class="profile-mini">
+                    <i class="fas fa-user"></i>
+                </div>
+                <input type="text" id="usernameInput" class="form-input" placeholder="enter username" oninput="validateForm()">
+            </div>
+            
+            <div class="form-group">
+                <input type="password" id="passwordInput" class="form-input" placeholder="enter password" oninput="validateForm()">
+            </div>
+            
+            <div class="form-group">
+                <input type="password" id="confirmPasswordInput" class="form-input" placeholder="confirm password" oninput="validateForm()">
+            </div>
+            
+            <div class="checkbox-group">
+                <div class="custom-checkbox">
+                    <input type="checkbox" id="readyCheckbox" onchange="validateForm()">
+                    <div class="checkbox-design"></div>
+                </div>
+                <label for="readyCheckbox" class="checkbox-label">you're ready to feast</label>
+            </div>
+            
+            <button id="confirmBtn" class="confirm-btn" onclick="proceedToApp()">
+                <i class="fas fa-check mr-2"></i>confirm
+            </button>
+        </div>
+    </div>
+
+    <!-- Allergen Survey -->
+    <div id="allergenSurvey" class="allergen-survey">
+        <div class="survey-card">
+            <h1 class="survey-title">allergen profile</h1>
+            <p class="survey-subtitle">select any allergens you have to get personalized warnings</p>
+            
+            <div class="allergen-grid" id="allergenGrid">
+                <!-- Allergen options will be populated here -->
+            </div>
+            
+            <button id="readyBtn" class="ready-btn" onclick="completeAllergenSurvey()">
+                <i class="fas fa-check mr-2"></i>ready to start!
+            </button>
+        </div>
+    </div>
+
+    <!-- Loading Screen -->
+    <div id="loadingScreen" class="loading-screen">
+        <div class="loading-logo">
+            <div id="loadingBurger" class="loading-burger">
+                <div class="burger-bun"></div>
+                <div class="burger-lettuce"></div>
+                <div class="burger-patty"></div>
+                <div class="burger-lettuce"></div>
+                <div class="burger-bun"></div>
+            </div>
+        </div>
+        <h1 id="loadingTitle" class="loading-title">fnacks</h1>
+        <button id="openButton" class="open-btn" onclick="openApp()">
+            <i class="fas fa-rocket mr-2"></i>open
+        </button>
+    </div>
+
+    <!-- Main App -->
+    <div id="mainApp" class="app-container">
+        <!-- Floating Header -->
+        <div class="floating-header">
+            <div class="header-left">
+                <div class="logo">
+                    <div class="burger-logo">
+                        <div class="burger-bun"></div>
+                        <div class="burger-lettuce"></div>
+                        <div class="burger-patty"></div>
+                        <div class="burger-lettuce"></div>
+                        <div class="burger-bun"></div>
+                    </div>
+                </div>
+                <div>
+                    <h1 class="text-lg font-light tracking-wider app-name">fnacks</h1>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="user-profile">
+                    <span id="userName" class="user-name">User</span>
+                    <div id="userAvatar" class="user-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                </div>
+                <div class="coin-display">
+                    <div class="coin-icon">C</div>
+                    <span id="coinAmount" class="coin-amount">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Greeting Text -->
+        <div id="greetingText" class="greeting-text">Good morning, User!</div>
+
+        <!-- Content Area -->
+        <div class="content-area">
+            <!-- Scanner Tab -->
+            <div id="scannerContent" class="tab-content active">
+                <div class="glass-card p-6 mb-6 mt-20">
+                    <h2 class="text-xl font-semibold text-dark mb-4 text-center">scan barcode</h2>
+                    <div id="scanner-container" class="mb-4">
+                        <div class="scanner-overlay">
+                            <div class="scanner-line"></div>
+                        </div>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="startScanner()" id="startBtn" class="flex-1 gradient-btn text-white py-3 px-6 rounded-2xl font-medium">
+                            <i class="fas fa-camera mr-2"></i>start
+                        </button>
+                        <button onclick="stopScanner()" id="stopBtn" class="flex-1 bg-gray-700 text-white py-3 px-6 rounded-2xl font-medium" disabled>
+                            <i class="fas fa-stop mr-2"></i>stop
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Manual Input -->
+                <div class="glass-card p-6 mb-6">
+                    <h3 class="text-lg font-medium text-dark mb-3 text-center">manual entry</h3>
+                    <div class="flex gap-3">
+                        <input type="text" id="manualBarcode" placeholder="enter barcode..." class="flex-1 px-4 py-3 dark-input rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                        <button onclick="searchProduct()" class="bg-gray-700 hover:bg-gray-600 text-white px-6 py-3 rounded-2xl font-medium transition-colors">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Product Info -->
+                <div id="productInfo" class="glass-card p-6 mb-6 hidden">
+                    <div id="productDetails"></div>
+                    <button onclick="addToTracker()" class="w-full mt-4 gradient-btn text-white py-3 rounded-2xl font-medium">
+                        <i class="fas fa-plus mr-2"></i>add to tracker
+                    </button>
+                </div>
+
+                <!-- Loading -->
+                <div id="loadingSpinner" class="text-center py-8 hidden">
+                    <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-500"></div>
+                    <p class="text-gray-dark mt-2">scanning...</p>
+                </div>
+            </div>
+
+            <!-- History Tab -->
+            <div id="historyContent" class="tab-content">
+                <div class="glass-card p-6 mt-20">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-semibold text-dark">food history</h2>
+                        <div class="flex gap-3">
+                            <div class="coin-display">
+                                <span class="text-xs text-gray-dark">total earned:</span>
+                                <div class="coin-icon">C</div>
+                                <span id="totalCoinsEarned" class="coin-amount">0</span>
+                            </div>
+                            <button onclick="clearHistory()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-xl font-medium transition-colors text-sm">
+                                <i class="fas fa-trash mr-1"></i>clear
+                            </button>
+                        </div>
+                    </div>
+                    <div id="foodHistory" class="space-y-4">
+                        <!-- Food items will be dynamically added here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Shop Tab -->
+            <div id="shopContent" class="tab-content">
+                <div class="glass-card p-6 mt-20">
+                    <h2 class="text-xl font-semibold text-dark mb-4 text-center">pet shop</h2>
+                    <p class="text-gray-light text-sm text-center mb-6">collect pets to help guide your nutrition journey</p>
+                    
+                    <div class="pet-grid" id="petGrid">
+                        <!-- Pet cards will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Tab -->
+            <div id="profileContent" class="tab-content">
+                <div class="glass-card p-6 mt-20 mb-6">
+                    <div class="text-center">
+                        <div id="profilePageAvatar" class="profile-page-avatar">
+                            <i class="fas fa-user text-3xl text-gray-600"></i>
+                        </div>
+                        <h2 id="profilePageName" class="text-2xl font-bold text-dark mb-2">User</h2>
+                        <p class="text-gray-light text-sm mb-6">member since today</p>
+                    </div>
+                    
+                    <div class="total-coins-display mb-6">
+                        <div class="coin-icon mx-auto mb-2" style="width: 40px; height: 40px; font-size: 20px;">C</div>
+                        <h3 class="text-3xl font-bold mb-1" id="profileCoins">0</h3>
+                        <p class="text-sm opacity-80">total coins earned</p>
+                    </div>
+                </div>
+
+                <!-- Coin Statistics -->
+                <div class="glass-card p-6 mb-6">
+                    <h3 class="text-lg font-semibold text-dark mb-4 text-center">coin statistics</h3>
+                    <div id="coinStats" class="space-y-4">
+                        <!-- Coin stats will be added here -->
+                    </div>
+                </div>
+
+                <!-- Credits -->
+                <div class="credits">
+                    <h4 class="text-gray-dark font-medium mb-3 text-center">credits</h4>
+                    <div class="space-y-2 text-xs text-gray-light text-center">
+                        <p><strong class="text-gray-dark">Belmonte</strong> - Developer, Owner</p>
+                        <p><strong class="text-gray-dark">Alido</strong> - Pets Cheer Idea</p>
+                        <p><strong class="text-gray-dark">Xy</strong> - Coins/Gamify Idea</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Physique Tab -->
+            <div id="physiqueContent" class="tab-content">
+                <!-- Body Stats Input -->
+                <div class="glass-card p-6 mb-6 mt-20">
+                    <h3 class="text-lg font-semibold text-dark mb-4 text-center">body metrics</h3>
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                        <div>
+                            <label class="text-gray-dark text-sm mb-2 block">height (cm)</label>
+                            <input type="number" id="heightInput" class="w-full px-3 py-2 dark-input rounded-xl text-sm" placeholder="170" oninput="calculateBodyStats()">
+                        </div>
+                        <div>
+                            <label class="text-gray-dark text-sm mb-2 block">weight (kg)</label>
+                            <input type="number" id="weightInput" class="w-full px-3 py-2 dark-input rounded-xl text-sm" placeholder="70" oninput="calculateBodyStats()">
+                        </div>
+                    </div>
+                    <button onclick="saveBodyStats()" class="w-full gradient-btn text-white py-3 rounded-xl font-medium">
+                        <i class="fas fa-save mr-2"></i>save metrics
+                    </button>
+                </div>
+
+                <!-- BMI & Body Composition -->
+                <div class="glass-card p-6 mb-6">
+                    <h3 class="text-lg font-semibold text-dark mb-4 text-center">body composition</h3>
+                    <div id="bodyComposition" class="grid grid-cols-2 gap-3">
+                        <div class="stat-card p-4 rounded-xl text-center">
+                            <p class="text-2xl font-bold text-blue-400">--</p>
+                            <p class="text-xs text-gray-light uppercase tracking-wide">BMI</p>
+                            <p class="text-xs text-gray-lighter mt-1">enter metrics</p>
+                        </div>
+                        <div class="stat-card p-4 rounded-xl text-center">
+                            <p class="text-2xl font-bold text-orange-400">--%</p>
+                            <p class="text-xs text-gray-light uppercase tracking-wide">body fat</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Protein & Fat Progress -->
+                <div class="glass-card p-6 mb-6">
+                    <h3 class="text-lg font-semibold text-dark mb-4 text-center">nutrition goals</h3>
+                    <div id="nutritionGoals" class="space-y-4">
+                        <div class="text-center py-8">
+                            <div class="w-16 h-16 mx-auto mb-4 bg-gray-800 rounded-2xl flex items-center justify-center">
+                                <i class="fas fa-dumbbell text-2xl text-gray-600"></i>
+                            </div>
+                            <p class="text-gray-light text-sm">enter body metrics to see goals</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Body Progress Chart -->
+                <div class="glass-card p-6">
+                    <h3 class="text-lg font-semibold text-dark mb-4 text-center">progress tracking</h3>
+                    <div style="height: 200px;">
+                        <canvas id="bodyChart" class="w-full h-full"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analytics Tab -->
+            <div id="analyticsContent" class="tab-content">
+                <!-- Daily Summary -->
+                <div class="glass-card p-6 mb-6 mt-20">
+                    <h3 class="text-lg font-semibold text-dark mb-4 text-center">today's nutrition</h3>
+                    <div id="dailySummary" class="space-y-4">
+                        <!-- Daily stats will be added here -->
+                    </div>
+                </div>
+
+                <!-- Allergen Analysis -->
+                <div class="glass-card p-6 mb-6">
+                    <h3 class="text-lg font-semibold text-dark mb-4 text-center">allergen analysis</h3>
+                    <div id="allergenAnalysis">
+                        <!-- Allergen analysis will be added here -->
+                    </div>
+                </div>
+
+                <!-- Weekly Chart -->
+                <div class="glass-card p-6 mb-6">
+                    <h3 class="text-lg font-semibold text-dark mb-4 text-center">weekly calories</h3>
+                    <div style="height: 200px;">
+                        <canvas id="weeklyChart" class="w-full h-full"></canvas>
+                    </div>
+                </div>
+
+                <!-- Diet Analysis -->
+                <div class="glass-card p-6">
+                    <h3 class="text-lg font-semibold text-dark mb-4 text-center">diet analysis</h3>
+                    <div id="dietAnalysis" class="space-y-4">
+                        <!-- Analysis will be added here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Floating Navigation -->
+        <div class="floating-nav">
+            <button onclick="showTab('scanner')" id="scannerTab" class="nav-btn active">
+                <i class="fas fa-qrcode text-xs"></i>
+            </button>
+            <button onclick="showTab('history')" id="historyTab" class="nav-btn">
+                <i class="fas fa-history text-xs"></i>
+            </button>
+            <button onclick="showTab('shop')" id="shopTab" class="nav-btn">
+                <i class="fas fa-store text-xs"></i>
+            </button>
+            <button onclick="showTab('profile')" id="profileTab" class="nav-btn">
+                <i class="fas fa-user text-xs"></i>
+            </button>
+            <button onclick="showTab('physique')" id="physiqueTab" class="nav-btn">
+                <i class="fas fa-dumbbell text-xs"></i>
+            </button>
+            <button onclick="showTab('analytics')" id="analyticsTab" class="nav-btn">
+                <i class="fas fa-chart-line text-xs"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let currentProduct = null;
+        let scanner = null;
+        let foodHistory = JSON.parse(localStorage.getItem('foodHistory')) || [];
+        let weeklyChart = null;
+        let bodyChart = null;
+        let userProfile = JSON.parse(localStorage.getItem('userProfile')) || null;
+        let bodyStats = JSON.parse(localStorage.getItem('bodyStats')) || null;
+        let coins = parseInt(localStorage.getItem('coins')) || 0;
+        let userAllergies = JSON.parse(localStorage.getItem('userAllergies')) || [];
+        let ownedPets = JSON.parse(localStorage.getItem('ownedPets')) || [];
+        let activePet = localStorage.getItem('activePet') || null;
+        let petTipCooldown = false;
+
+        // Allergen database with symptoms
+        const allergenDatabase = {
+            'milk': ['digestive issues', 'skin reactions', 'respiratory problems', 'nausea'],
+            'eggs': ['digestive upset', 'skin rash', 'respiratory issues', 'anaphylaxis'],
+            'fish': ['digestive problems', 'skin reactions', 'breathing difficulties', 'swelling'],
+            'shellfish': ['severe allergic reactions', 'digestive issues', 'skin problems', 'anaphylaxis'],
+            'tree nuts': ['severe reactions', 'digestive upset', 'skin rash', 'breathing problems'],
+            'peanuts': ['anaphylaxis', 'digestive issues', 'skin reactions', 'respiratory problems'],
+            'wheat': ['digestive problems', 'skin issues', 'headaches', 'fatigue'],
+            'soy': ['digestive upset', 'skin reactions', 'respiratory issues', 'hormonal effects'],
+            'sesame': ['skin reactions', 'digestive problems', 'respiratory issues', 'anaphylaxis'],
+            'sulfites': ['asthma symptoms', 'skin reactions', 'digestive upset', 'headaches'],
+            'gluten': ['digestive issues', 'bloating', 'fatigue', 'joint pain'],
+            'lactose': ['digestive problems', 'bloating', 'gas', 'diarrhea']
+        };
+
+        // List of common allergens for survey
+        const allergenList = [
+            'milk', 'eggs', 'fish', 'shellfish', 'tree nuts', 'peanuts',
+            'wheat', 'soy', 'sesame', 'sulfites', 'gluten', 'lactose'
+        ];
+
+        // Pet shop data
+        const petShop = [
+            { id: 'dog', name: 'dog', icon: '🐕', price: 1000 },
+            { id: 'cat', name: 'cat', icon: '🐱', price: 1000 },
+            { id: 'horse', name: 'horse', icon: '🐴', price: 1500 },
+            { id: 'dragon', name: 'dragon', icon: '🐉', price: 2000 },
+            { id: 'unicorn', name: 'unicorn', icon: '🦄', price: 3000 },
+            { id: 'capybara', name: 'capybara', icon: '🐹', price: 10000 }
+        ];
+
+        // Pet tips
+        const petTips = [
+            "try adding more protein to build muscle!",
+            "balance your macros for better health",
+            "avoid processed foods when possible",
+            "fiber helps with digestion",
+            "stay hydrated throughout the day",
+            "colorful foods mean more nutrients",
+            "small frequent meals boost metabolism",
+            "read ingredient lists carefully",
+            "fresh is always better than packaged",
+            "listen to your body's hunger cues"
+        ];
+
+        // Initialize app on load
+        document.addEventListener('DOMContentLoaded', function() {
+            updateCoinDisplay();
+            setupPetShop();
+            if (userProfile) {
+                // If user profile exists, skip sign-in and go to loading/allergen survey
+                document.getElementById('signinScreen').style.display = 'none';
+                document.getElementById('loadingScreen').style.display = 'flex';
+                setupUserInterface();
+                if (!localStorage.getItem('allergenSurveyCompleted')) {
+                    // If allergen survey not completed, show it after loading screen fades
+                    document.getElementById('loadingScreen').classList.add('fade-out');
+                    setTimeout(() => {
+                        document.getElementById('loadingScreen').style.display = 'none';
+                        document.getElementById('allergenSurvey').style.display = 'flex';
+                    }, 800);
+                } else {
+                    // If allergen survey completed, directly show main app after loading screen fades
+                    document.getElementById('loadingScreen').classList.add('fade-out');
+                    setTimeout(() => {
+                        document.getElementById('loadingScreen').style.display = 'none';
+                        document.getElementById('mainApp').classList.add('show');
+                        initializeApp();
+                    }, 800);
+                }
+            } else {
+                // If no user profile, show sign-in screen
+                document.getElementById('signinScreen').style.display = 'flex';
+                validateForm(); // Initial validation check for sign-in form
+            }
+            setupAllergenSurvey();
+            startPetRoaming();
+        });
+
+        // Setup pet shop
+        function setupPetShop() {
+            const petGrid = document.getElementById('petGrid');
+            
+            petGrid.innerHTML = petShop.map(pet => {
+                const isOwned = ownedPets.includes(pet.id);
+                const isActive = activePet === pet.id;
+                const canAfford = coins >= pet.price;
+                
+                return `
+                    <div class="pet-card ${isOwned ? 'owned' : ''} ${!isOwned && !canAfford ? 'insufficient' : ''}" data-pet="${pet.id}">
+                        <div class="pet-icon">${pet.icon}</div>
+                        <div class="pet-name">${pet.name}</div>
+                        <div class="pet-price">${pet.price} coins</div>
+                        ${isOwned ? 
+                            `<div>
+                                <span class="owned-btn">owned</span>
+                                ${isActive ? 
+                                    '<button class="unequip-btn" onclick="unequipPet()">unequip</button>' :
+                                    '<button class="equip-btn" onclick="equipPet(\'' + pet.id + '\')">equip</button>'
+                                }
+                            </div>` :
+                            `<button class="buy-btn" onclick="buyPet('${pet.id}', ${pet.price})" ${!canAfford ? 'disabled' : ''}>
+                                ${canAfford ? 'buy' : 'not enough coins'}
+                            </button>`
+                        }
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Buy pet
+        function buyPet(petId, price) {
+            if (coins >= price) {
+                coins -= price;
+                ownedPets.push(petId);
+                localStorage.setItem('coins', coins.toString());
+                localStorage.setItem('ownedPets', JSON.stringify(ownedPets));
+                updateCoinDisplay();
+                setupPetShop();
+                alert(`congratulations! you bought a ${petId}!`);
+            } else {
+                alert('not enough coins!');
+            }
+        }
+
+        // Equip pet
+        function equipPet(petId) {
+            activePet = petId;
+            localStorage.setItem('activePet', activePet);
+            setupPetShop();
+            alert(`${petId} is now your active pet!`);
+        }
+
+        // Unequip pet
+        function unequipPet() {
+            activePet = null;
+            localStorage.removeItem('activePet');
+            setupPetShop();
+            alert('pet unequipped');
+        }
+
+        // Start pet roaming
+        function startPetRoaming() {
+            if (!activePet) return;
+            
+            const pet = petShop.find(p => p.id === activePet);
+            if (!pet) return;
+            
+            // Create pet element
+            const petElement = document.createElement('div');
+            petElement.className = 'pet';
+            petElement.innerHTML = pet.icon;
+            petElement.style.bottom = Math.random() * 300 + 200 + 'px';
+            petElement.onclick = () => showPetTip(petElement);
+            
+            document.getElementById('mainApp').appendChild(petElement);
+            
+            // Remove pet after animation and restart
+            setTimeout(() => {
+                if (petElement.parentNode) {
+                    petElement.remove();
+                }
+                // Restart roaming after 5 seconds
+                setTimeout(() => startPetRoaming(), 5000);
+            }, 10000);
+        }
+
+        // Show pet tip
+        function showPetTip(petElement) {
+            if (petTipCooldown) return;
+            
+            petTipCooldown = true;
+            const tip = petTips[Math.floor(Math.random() * petTips.length)];
+            
+            const tipElement = document.createElement('div');
+            tipElement.className = 'pet-tip';
+            tipElement.textContent = tip;
+            tipElement.style.left = petElement.style.left;
+            tipElement.style.bottom = (parseInt(petElement.style.bottom) + 40) + 'px';
+            tipElement.onclick = () => tipElement.remove();
+            
+            document.getElementById('mainApp').appendChild(tipElement);
+            
+            // Auto remove tip after 5 seconds
+            setTimeout(() => {
+                if (tipElement.parentNode) {
+                    tipElement.remove();
+                }
+            }, 5000);
+            
+            // Reset cooldown
+            setTimeout(() => {
+                petTipCooldown = false;
+            }, 30000);
+        }
+
+        // Show celebration
+        function showCelebration() {
+            // Create confetti
+            const overlay = document.createElement('div');
+            overlay.className = 'celebration-overlay';
+            
+            // Generate confetti particles
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + '%';
+                confetti.style.animationDelay = Math.random() * 3 + 's';
+                confetti.style.animationDuration = (Math.random() * 2 + 1) + 's';
+                
+                // Random colors
+                const colors = ['#ffd700', '#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#ffeaa7'];
+                confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                
+                overlay.appendChild(confetti);
+            }
+            
+            // Create celebration message
+            const message = document.createElement('div');
+            message.className = 'celebration-message';
+            message.innerHTML = `
+                <i class="fas fa-heart text-4xl mb-4"></i>
+                <h3 class="text-2xl font-bold mb-3">congratulations!</h3>
+                <p class="text-lg">this food is safe for you!</p>
+                <p class="text-sm mt-2 opacity-80">tap to continue</p>
+            `;
+            message.onclick = () => {
+                overlay.remove();
+                message.remove();
+            };
+            
+            document.body.appendChild(overlay);
+            document.body.appendChild(message);
+            
+            // Auto remove after 3 seconds
+            setTimeout(() => {
+                if (overlay.parentNode) overlay.remove();
+                if (message.parentNode) message.remove();
+            }, 3000);
+        }
+
+        // Update coin display
+        function updateCoinDisplay() {
+            document.getElementById('coinAmount').textContent = coins;
+            document.getElementById('profileCoins').textContent = coins;
+        }
+
+        // Calculate coins earned/lost
+        function calculateCoins(product) {
+            let coinsEarned = Math.round(product.nutrition.protein * 2); // 2 coins per gram of protein
+            let coinsLost = product.detectedAllergens ? product.detectedAllergens.length * 5 : 0; // 5 coins lost per allergen
+            
+            return {
+                earned: coinsEarned,
+                lost: coinsLost,
+                net: coinsEarned - coinsLost
+            };
+        }
+
+        // Show coin animation
+        function showCoinAnimation(amount) {
+            const animation = document.createElement('div');
+            animation.className = 'coin-animation';
+            animation.textContent = (amount > 0 ? '+' : '') + amount + ' coins';
+            animation.style.color = amount > 0 ? '#10b981' : '#ef4444';
+            
+            document.getElementById('mainApp').appendChild(animation);
+            
+            setTimeout(() => {
+                animation.remove();
+            }, 2000);
+        }
+
+        // Setup allergen survey
+        function setupAllergenSurvey() {
+            const allergenGrid = document.getElementById('allergenGrid');
+            
+            allergenGrid.innerHTML = allergenList.map(allergen => `
+                <div class="allergen-option" data-allergen="${allergen}" onclick="toggleAllergen('${allergen}')">
+                    <div class="allergen-checkbox">
+                        <i class="fas fa-check"></i>
+                    </div>
+                    <span class="allergen-label">${allergen}</span>
+                    <input type="checkbox" id="${allergen}Checkbox" style="display:none;">
+                </div>
+            `).join('');
+        }
+
+        // Toggle allergen selection
+        function toggleAllergen(allergen) {
+            const option = document.querySelector(`[data-allergen="${allergen}"]`);
+            const checkbox = document.getElementById(`${allergen}Checkbox`);
+            
+            if (option.classList.contains('selected')) {
+                option.classList.remove('selected');
+                checkbox.checked = false;
+            } else {
+                option.classList.add('selected');
+                checkbox.checked = true;
+            }
+        }
+
+        // Complete allergen survey
+        function completeAllergenSurvey() {
+            // Get selected allergies
+            const selectedAllergies = [];
+            allergenList.forEach(allergen => {
+                const checkbox = document.getElementById(`${allergen}Checkbox`);
+                if (checkbox && checkbox.checked) {
+                    selectedAllergies.push(allergen);
+                }
+            });
+            
+            // Save user allergies
+            userAllergies = selectedAllergies;
+            localStorage.setItem('userAllergies', JSON.stringify(userAllergies));
+            localStorage.setItem('allergenSurveyCompleted', 'true');
+            
+            // Hide survey and show main app
+            document.getElementById('allergenSurvey').classList.add('fade-out');
+            setTimeout(() => {
+                document.getElementById('allergenSurvey').style.display = 'none';
+                document.getElementById('mainApp').classList.add('show');
+                initializeApp();
+            }, 800);
+        }
+
+        // Check for personal allergen matches
+        function checkPersonalAllergies(product) {
+            if (!userAllergies || userAllergies.length === 0) return [];
+            
+            const foundPersonalAllergies = [];
+            const ingredientsLower = product.ingredients.toLowerCase();
+            const allergenLower = product.allergens.toLowerCase();
+            
+            userAllergies.forEach(userAllergen => {
+                if (ingredientsLower.includes(userAllergen) || 
+                    allergenLower.includes(userAllergen) ||
+                    product.detectedAllergens.includes(userAllergen)) {
+                    foundPersonalAllergies.push(userAllergen);
+                }
+            });
+            
+            return foundPersonalAllergies;
+        }
+
+        // Show allergy warning popup
+        function showAllergyWarning(allergies) {
+            const overlay = document.createElement('div');
+            overlay.className = 'popup-overlay';
+            
+            const popup = document.createElement('div');
+            popup.className = 'allergy-popup';
+            popup.innerHTML = `
+                <i class="fas fa-exclamation-triangle text-4xl mb-4"></i>
+                <h3 class="text-2xl font-bold mb-3">allergy warning!</h3>
+                <p class="text-lg mb-4">you're allergic to this product!</p>
+                <div class="mb-4">
+                    <p class="font-medium">detected allergens:</p>
+                    <div class="mt-2">
+                        ${allergies.map(allergen => `<span class="bg-red-600 px-3 py-1 rounded-full text-sm mr-2">${allergen}</span>`).join('')}
+                    </div>
+                </div>
+                <button onclick="closeAllergyWarning()" class="bg-white text-red-600 px-6 py-3 rounded-lg font-medium hover:bg-gray-100 transition-colors">
+                    <i class="fas fa-times mr-2"></i>understood
+                </button>
+            `;
+            
+            document.body.appendChild(overlay);
+            document.body.appendChild(popup);
+            
+            // Auto-close after 5 seconds
+            setTimeout(() => {
+                closeAllergyWarning();
+            }, 5000);
+        }
+
+        // Close allergy warning
+        function closeAllergyWarning() {
+            const overlay = document.querySelector('.popup-overlay');
+            const popup = document.querySelector('.allergy-popup');
+            
+            if (overlay) overlay.remove();
+            if (popup) popup.remove();
+        }
+
+        // Handle profile picture upload
+        function handleProfileUpload(event) {
+            const file = event.target.files[0];
+            if (file && (file.type === 'image/png' || file.type === 'image/jpg' || file.type === 'image/jpeg')) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const imageData = e.target.result;
+                    
+                    // Update profilePreview
+                    const profilePreview = document.getElementById('profilePreview');
+                    profilePreview.innerHTML = `<img src="${imageData}" alt="Profile picture" class="w-full h-full object-cover">`;
+                    
+                    // Update profileMini
+                    const profileMini = document.getElementById('profileMini');
+                    profileMini.innerHTML = `<img src="${imageData}" alt="Profile picture" class="w-full h-full object-cover">`;
+                    
+                    if (!window.tempUserData) window.tempUserData = {};
+                    window.tempUserData.profilePicture = imageData;
+                    validateForm();
+                };
+                reader.readAsDataURL(file);
+            } else {
+                // No alert, just don't process invalid file types
+                // alert('Please upload only PNG or JPG files'); 
+            }
+        }
+
+        // Validate form inputs
+        function validateForm() {
+            const usernameInput = document.getElementById('usernameInput');
+            const passwordInput = document.getElementById('passwordInput');
+            const confirmPasswordInput = document.getElementById('confirmPasswordInput');
+            const readyCheckbox = document.getElementById('readyCheckbox');
+            const confirmBtn = document.getElementById('confirmBtn');
+
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value;
+            const confirmPassword = confirmPasswordInput.value;
+            
+            let isValid = true;
+
+            // Validate username
+            if (username === '') {
+                usernameInput.classList.add('invalid');
+                isValid = false;
+            } else {
+                usernameInput.classList.remove('invalid');
+            }
+
+            // Validate password
+            if (password === '') {
+                passwordInput.classList.add('invalid');
+                isValid = false;
+            } else {
+                passwordInput.classList.remove('invalid');
+            }
+
+            // Validate confirm password and match
+            if (confirmPassword === '' || password !== confirmPassword) {
+                confirmPasswordInput.classList.add('invalid');
+                isValid = false;
+            } else {
+                confirmPasswordInput.classList.remove('invalid');
+            }
+            
+            // Validate checkbox
+            if (!readyCheckbox.checked) {
+                isValid = false;
+            }
+            
+            if (isValid) {
+                confirmBtn.classList.add('active');
+                confirmBtn.disabled = false;
+            } else {
+                confirmBtn.classList.remove('active');
+                confirmBtn.disabled = true;
+            }
+        }
+
+        // Proceed to app after sign in
+        function proceedToApp() {
+            // Re-validate just in case button was clicked before state update
+            validateForm(); 
+            if (document.getElementById('confirmBtn').disabled) {
+                return; // Do not proceed if form is not valid
+            }
+
+            const username = document.getElementById('usernameInput').value.trim();
+            const password = document.getElementById('passwordInput').value;
+            const profilePicture = window.tempUserData?.profilePicture || null;
+            
+            userProfile = {
+                username: username,
+                password: password, // In a real app, never store plain passwords
+                profilePicture: profilePicture,
+                signupDate: new Date().toISOString()
+            };
+            
+            localStorage.setItem('userProfile', JSON.stringify(userProfile));
+            
+            document.getElementById('signinScreen').classList.add('fade-out');
+            setTimeout(() => {
+                document.getElementById('signinScreen').style.display = 'none';
+                document.getElementById('loadingScreen').style.display = 'flex';
+                setupUserInterface();
+            }, 800);
+        }
+
+        // Setup user interface with profile data
+        function setupUserInterface() {
+            if (userProfile) {
+                const userAvatar = document.getElementById('userAvatar');
+                const userName = document.getElementById('userName');
+                const profilePageAvatar = document.getElementById('profilePageAvatar');
+                const profilePageName = document.getElementById('profilePageName');
+                
+                if (userProfile.profilePicture) {
+                    userAvatar.innerHTML = `<img src="${userProfile.profilePicture}" alt="Profile picture" class="w-full h-full object-cover">`;
+                    profilePageAvatar.innerHTML = `<img src="${userProfile.profilePicture}" alt="Profile picture" class="w-full h-full object-cover">`;
+                } else {
+                    userAvatar.innerHTML = `<i class="fas fa-user"></i>`;
+                    profilePageAvatar.innerHTML = `<i class="fas fa-user text-3xl text-gray-600"></i>`;
+                }
+                
+                userName.textContent = userProfile.username;
+                profilePageName.textContent = userProfile.username;
+                updateGreeting();
+                updateCoinDisplay();
+                
+                if (bodyStats) {
+                    document.getElementById('heightInput').value = bodyStats.height;
+                    document.getElementById('weightInput').value = bodyStats.weight;
+                }
+            }
+        }
+
+        // Update greeting based on time
+        function updateGreeting() {
+            if (!userProfile) return;
+            
+            const now = new Date();
+            const hour = now.getHours();
+            let greeting;
+            
+            if (hour < 12) {
+                greeting = 'Good morning';
+            } else if (hour < 18) {
+                greeting = 'Good afternoon';
+            } else {
+                greeting = 'Good evening';
+            }
+            
+            document.getElementById('greetingText').textContent = `${greeting}, ${userProfile.username}!`;
+        }
+
+        // Calculate body stats
+        function calculateBodyStats() {
+            const height = parseFloat(document.getElementById('heightInput').value);
+            const weight = parseFloat(document.getElementById('weightInput').value);
+            
+            if (height && weight) {
+                const heightM = height / 100;
+                const bmi = weight / (heightM * heightM);
+                updateBodyComposition(height, weight, bmi);
+            }
+        }
+
+        // Save body stats
+        function saveBodyStats() {
+            const height = parseFloat(document.getElementById('heightInput').value);
+            const weight = parseFloat(document.getElementById('weightInput').value);
+            
+            if (height && weight) {
+                bodyStats = {
+                    height: height,
+                    weight: weight,
+                    lastUpdated: new Date().toISOString()
+                };
+                
+                localStorage.setItem('bodyStats', JSON.stringify(bodyStats));
+                alert('body metrics saved!');
+                updatePhysiqueTab();
+            } else {
+                alert('please enter both height and weight');
+            }
+        }
+
+        // Update body composition display
+        function updateBodyComposition(height, weight, bmi) {
+            const bodyComposition = document.getElementById('bodyComposition');
+            
+            let bodyFatPercentage = (1.20 * bmi) + (0.23 * 25) - 16.2;
+            bodyFatPercentage = Math.max(5, Math.min(50, bodyFatPercentage));
+            
+            let bmiCategory, bmiColor;
+            if (bmi < 18.5) {
+                bmiCategory = 'underweight';
+                bmiColor = 'text-blue-400';
+            } else if (bmi < 25) {
+                bmiCategory = 'normal';
+                bmiColor = 'text-green-400';
+            } else if (bmi < 30) {
+                bmiCategory = 'overweight';
+                bmiColor = 'text-yellow-400';
+            } else {
+                bmiCategory = 'obese';
+                bmiColor = 'text-red-400';
+            }
+            
+            bodyComposition.innerHTML = `
+                <div class="stat-card p-4 rounded-xl text-center">
+                    <p class="text-2xl font-bold ${bmiColor}">${bmi.toFixed(1)}</p>
+                    <p class="text-xs text-gray-light uppercase tracking-wide">BMI</p>
+                    <p class="text-xs text-gray-lighter mt-1">${bmiCategory}</p>
+                </div>
+                <div class="stat-card p-4 rounded-xl text-center">
+                    <p class="text-2xl font-bold text-orange-400">${bodyFatPercentage.toFixed(1)}%</p>
+                    <p class="text-xs text-gray-light uppercase tracking-wide">body fat</p>
+                </div>
+            `;
+        }
+
+        // Update physique tab
+        function updatePhysiqueTab() {
+            if (!bodyStats) return;
+            
+            const height = bodyStats.height;
+            const weight = bodyStats.weight;
+            const heightM = height / 100;
+            const bmi = weight / (heightM * heightM);
+            
+            updateBodyComposition(height, weight, bmi);
+            updateNutritionGoals();
+            updateBodyChart();
+        }
+
+        // Update nutrition goals based on body stats
+        function updateNutritionGoals() {
+            if (!bodyStats) return;
+            
+            const today = new Date().toDateString();
+            const todayItems = foodHistory.filter(item => item.date === today);
+            
+            const totalProtein = todayItems.reduce((sum, item) => sum + item.nutrition.protein, 0);
+            const totalFat = todayItems.reduce((sum, item) => sum + item.nutrition.fat, 0);
+            
+            const proteinGoal = bodyStats.weight * 1.8;
+            const fatGoal = bodyStats.weight * 0.9;
+            
+            const nutritionGoals = document.getElementById('nutritionGoals');
+            nutritionGoals.innerHTML = `
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-sm font-medium text-gray-dark">protein for muscle</span>
+                        <span class="font-bold text-green-400">${Math.round(totalProtein)}g / ${Math.round(proteinGoal)}g</span>
+                    </div>
+                    <div class="w-full bg-gray-700 rounded-full h-2">
+                        <div class="nutrition-bar bg-gradient-to-r from-green-400 to-green-500 h-2 rounded-full" style="width: ${Math.min((totalProtein / proteinGoal) * 100, 100)}%"></div>
+                    </div>
+                    <p class="text-xs text-gray-light mt-1">muscle building range</p>
+                </div>
+                
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-sm font-medium text-gray-dark">healthy fats</span>
+                        <span class="font-bold text-yellow-400">${Math.round(totalFat)}g / ${Math.round(fatGoal)}g</span>
+                    </div>
+                    <div class="w-full bg-gray-700 rounded-full h-2">
+                        <div class="nutrition-bar bg-gradient-to-r from-yellow-400 to-yellow-500 h-2 rounded-full" style="width: ${Math.min((totalFat / fatGoal) * 100, 100)}%"></div>
+                        </div>
+                    <p class="text-xs text-gray-light mt-1">hormone production</p>
+                </div>
+                
+                <div class="bg-purple-900 p-4 rounded-xl">
+                    <h4 class="text-purple-400 font-medium mb-2 flex items-center text-sm">
+                        <i class="fas fa-trophy mr-2"></i>
+                        today's goals
+                    </h4>
+                    <div class="grid grid-cols-2 gap-3 text-center">
+                        <div>
+                            <p class="text-xl font-bold text-purple-400">${Math.max(0, Math.round(proteinGoal - totalProtein))}g</p>
+                            <p class="text-xs text-gray-light">protein needed</p>
+                        </div>
+                        <div>
+                            <p class="text-xl font-bold text-purple-400">${Math.max(0, Math.round(fatGoal - totalFat))}g</p>
+                            <p class="text-xs text-gray-light">fats needed</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Update profile tab with coin statistics
+        function updateProfileTab() {
+            const coinStats = document.getElementById('coinStats');
+            
+            // Calculate coin statistics
+            const totalEarned = foodHistory.reduce((sum, item) => sum + (item.coinsData?.earned || 0), 0);
+            const totalLost = foodHistory.reduce((sum, item) => sum + (item.coinsData?.lost || 0), 0);
+            const avgPerScan = foodHistory.length > 0 ? ((totalEarned - totalLost) / foodHistory.length).toFixed(1) : 0;
+            
+            coinStats.innerHTML = `
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="stat-card p-4 rounded-xl text-center">
+                        <p class="text-2xl font-bold text-green-400">${totalEarned}</p>
+                        <p class="text-xs text-gray-light uppercase tracking-wide">total earned</p>
+                    </div>
+                    <div class="stat-card p-4 rounded-xl text-center">
+                        <p class="text-2xl font-bold text-red-400">${totalLost}</p>
+                        <p class="text-xs text-gray-light uppercase tracking-wide">total lost</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card p-4 rounded-xl text-center">
+                    <p class="text-xl font-bold text-blue-400">${avgPerScan}</p>
+                    <p class="text-xs text-gray-light uppercase tracking-wide">average per scan</p>
+                </div>
+                
+                <div class="bg-gradient-to-r from-yellow-900 to-yellow-800 p-4 rounded-xl">
+                    <h4 class="text-yellow-400 font-medium mb-2 flex items-center text-sm">
+                        <i class="fas fa-info-circle mr-2"></i>
+                        how to earn coins
+                    </h4>
+                    <div class="space-y-2 text-xs text-yellow-200">
+                        <p><i class="fas fa-plus text-green-400 mr-1"></i> 2 coins per gram of protein</p>
+                        <p><i class="fas fa-minus text-red-400 mr-1"></i> 5 coins lost per allergen detected</p>
+                        <p><i class="fas fa-trophy text-yellow-400 mr-1"></i> scan healthy foods to maximize coins!</p>
+                    </div>
+                </div>
+                
+                ${userAllergies.length > 0 ? `
+                <div class="bg-red-900 p-4 rounded-xl">
+                    <h4 class="text-red-400 font-medium mb-2 flex items-center text-sm">
+                        <i class="fas fa-exclamation-triangle mr-2"></i>
+                        your allergies
+                    </h4>
+                    <div class="flex flex-wrap gap-2">
+                        ${userAllergies.map(allergen => `<span class="bg-red-600 px-2 py-1 rounded text-xs">${allergen}</span>`).join('')}
+                    </div>
+                </div>` : ''}
+            `;
+        }
+
+        // Open app function
+        function openApp() {
+            const loadingScreen = document.getElementById('loadingScreen');
+            const allergenSurvey = document.getElementById('allergenSurvey');
+            const loadingBurger = document.getElementById('loadingBurger');
+            const loadingTitle = document.getElementById('loadingTitle');
+            const openButton = document.getElementById('openButton');
+
+            loadingBurger.classList.add('scatter');
+            loadingTitle.classList.add('scatter');
+            openButton.classList.add('scatter');
+
+            setTimeout(() => {
+                loadingScreen.classList.add('fade-out');
+            }, 800);
+
+            setTimeout(() => {
+                loadingScreen.style.display = 'none';
+                
+                // Check if user has completed allergen survey
+                if (!localStorage.getItem('allergenSurveyCompleted')) {
+                    allergenSurvey.style.display = 'flex';
+                } else {
+                    document.getElementById('mainApp').classList.add('show');
+                    initializeApp();
+                }
+            }, 1600);
+        }
+
+        // Initialize app
+        function initializeApp() {
+            updateFoodHistory();
+            updateAnalytics();
+            initializeWeeklyChart();
+            initializeBodyChart();
+            updateGreeting();
+            updatePhysiqueTab();
+            updateProfileTab();
+            updateCoinDisplay();
+            setupPetShop();
+            startPetRoaming();
+        }
+
+        // Tab navigation
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            const targetTab = document.getElementById(tabName + 'Content');
+            const targetBtn = document.getElementById(tabName + 'Tab');
+            
+            if (targetTab) targetTab.classList.add('active');
+            if (targetBtn) targetBtn.classList.add('active');
+
+            if (tabName === 'analytics') {
+                setTimeout(() => updateAnalytics(), 100);
+            } else if (tabName === 'physique') {
+                setTimeout(() => updatePhysiqueTab(), 100);
+            } else if (tabName === 'profile') {
+                setTimeout(() => updateProfileTab(), 100);
+            } else if (tabName === 'shop') {
+                setTimeout(() => setupPetShop(), 100);
+            }
+        }
+
+        // Extract allergens from ingredient text
+        function extractAllergens(ingredients, allergenText) {
+            const foundAllergens = [];
+            const ingredientsLower = ingredients.toLowerCase();
+            let allergenLower = allergenText.toLowerCase();
+            
+            allergenLower = allergenLower.replace(/^[a-z]{2}:\s*/g, '');
+            
+            Object.keys(allergenDatabase).forEach(allergen => {
+                if (ingredientsLower.includes(allergen) || allergenLower.includes(allergen)) {
+                    foundAllergens.push(allergen);
+                }
+            });
+            
+            if (ingredientsLower.includes('dairy') || ingredientsLower.includes('casein') || ingredientsLower.includes('whey')) {
+                if (!foundAllergens.includes('milk')) foundAllergens.push('milk');
+            }
+            
+            if (ingredientsLower.includes('flour') || ingredientsLower.includes('gluten')) {
+                if (!foundAllergens.includes('wheat')) foundAllergens.push('wheat');
+            }
+            
+            return foundAllergens;
+        }
+
+        // Start barcode scanner
+        function startScanner() {
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+
+            Quagga.init({
+                inputStream: {
+                    name: "Live",
+                    type: "LiveStream",
+                    target: document.querySelector('#scanner-container'),
+                    constraints: {
+                        width: 640,
+                        height: 480,
+                        facingMode: "environment"
+                    }
+                },
+                locator: {
+                    patchSize: "medium",
+                    halfSample: true
+                },
+                numOfWorkers: 2,
+                frequency: 10,
+                decoder: {
+                    readers: [
+                        "code_128_reader",
+                        "ean_reader",
+                        "ean_8_reader",
+                        "code_39_reader",
+                        "code_39_vin_reader",
+                        "codabar_reader",
+                        "upc_reader",
+                        "upc_e_reader",
+                        "i2of5_reader"
+                    ]
+                },
+                locate: true
+            }, function(err) {
+                if (err) {
+                    console.log(err);
+                    alert('camera access denied or not supported');
+                    stopScanner();
+                    return;
+                }
+                Quagga.start();
+            });
+
+            Quagga.onDetected(function(data) {
+                const code = data.codeResult.code;
+                stopScanner();
+                searchProductByBarcode(code);
+            });
+        }
+
+        // Stop scanner
+        function stopScanner() {
+            if (Quagga) {
+                Quagga.stop();
+            }
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+        }
+
+        // Search product by barcode
+        function searchProductByBarcode(barcode) {
+            showLoading(true);
+            
+            fetch(`https://world.openfoodfacts.org/api/v0/product/${barcode}.json`)
+                .then(response => response.json())
+                .then(data => {
+                    showLoading(false);
+                    if (data.status === 1) {
+                        const allergens = extractAllergens(
+                            data.product.ingredients_text || '',
+                            data.product.allergens || ''
+                        );
+                        
+                        currentProduct = {
+                            barcode: barcode,
+                            name: data.product.product_name || 'unknown product',
+                            brand: data.product.brands || 'unknown brand',
+                            image: data.product.image_url || '',
+                            ingredients: data.product.ingredients_text || 'not available',
+                            allergens: data.product.allergens || 'none listed',
+                            detectedAllergens: allergens,
+                            nutrition: {
+                                energy: data.product.nutriments?.energy_100g || 0,
+                                calories: data.product.nutriments?.['energy-kcal_100g'] || 0,
+                                fat: data.product.nutriments?.fat_100g || 0,
+                                carbs: data.product.nutriments?.carbohydrates_100g || 0,
+                                fiber: data.product.nutriments?.fiber_100g || 0,
+                                protein: data.product.nutriments?.proteins_100g || 0,
+                                salt: data.product.nutriments?.salt_100g || 0,
+                                sugar: data.product.nutriments?.sugars_100g || 0,
+                                sodium: data.product.nutriments?.sodium_100g || 0
+                            },
+                            nova_group: data.product.nova_group || 'not classified',
+                            nutrition_grades: data.product.nutrition_grades || 'not graded',
+                            ecoscore: data.product.ecoscore_grade || 'not available'
+                        };
+                        
+                        // Check for personal allergies
+                        const personalAllergies = checkPersonalAllergies(currentProduct);
+                        if (personalAllergies.length > 0) {
+                            showAllergyWarning(personalAllergies);
+                        } else if (userAllergies.length > 0) {
+                            // Show celebration if user has allergies but this food is safe
+                            showCelebration();
+                        }
+                        
+                        displayProductInfo(currentProduct);
+                    } else {
+                        alert('product not found');
+                    }
+                })
+                .catch(error => {
+                    showLoading(false);
+                    console.error('Error:', error);
+                    alert('error searching product');
+                });
+        }
+
+        // Manual search
+        function searchProduct() {
+            const barcode = document.getElementById('manualBarcode').value.trim();
+            if (barcode) {
+                searchProductByBarcode(barcode);
+            } else {
+                alert('please enter barcode');
+            }
+        }
+
+        // Display product information
+        function displayProductInfo(product) {
+            const productInfo = document.getElementById('productInfo');
+            const productDetails = document.getElementById('productDetails');
+            
+            let cleanAllergens = product.allergens;
+            if (cleanAllergens !== 'none listed') {
+                cleanAllergens = cleanAllergens.replace(/^[a-z]{2}:\s*/gi, '');
+            }
+            
+            // Calculate potential coins
+            const coinData = calculateCoins(product);
+            
+            const allergenWarning = cleanAllergens !== 'none listed' ? 
+                `<div class="bg-red-900 border border-red-700 text-red-200 px-4 py-3 rounded-xl mb-4">
+                    <div class="flex items-center">
+                        <i class="fas fa-exclamation-triangle mr-2"></i>
+                        <span class="font-medium">allergens: ${cleanAllergens}</span>
+                    </div>
+                </div>` : '';
+
+            let allergenChips = '';
+            let symptomChips = '';
+            
+            if (product.detectedAllergens && product.detectedAllergens.length > 0) {
+                product.detectedAllergens.forEach(allergen => {
+                    allergenChips += `<span class="allergen-chip">${allergen}</span>`;
+                    if (allergenDatabase[allergen]) {
+                        allergenDatabase[allergen].forEach(symptom => {
+                            if (!symptomChips.includes(symptom)) {
+                                symptomChips += `<span class="symptom-chip">${symptom}</span>`;
+                            }
+                        });
+                    }
+                });
+            }
+
+            productDetails.innerHTML = `
+                <div class="text-center mb-6">
+                    <div class="w-32 h-32 mx-auto mb-4 rounded-2xl overflow-hidden bg-gray-800">
+                        ${product.image ? 
+                            `<img src="${product.image}" alt="Product image of ${product.name}" class="w-full h-full object-cover">` :
+                            `<img src="https://placehold.co/128x128" alt="Placeholder image for ${product.name} - packaged food product with nutritional information label" class="w-full h-full object-cover">`
+                        }
+                    </div>
+                    <h3 class="text-xl font-semibold text-dark mb-1">${product.name}</h3>
+                    <p class="text-gray-dark text-sm">${product.brand}</p>
+                    <p class="text-gray-light text-xs mt-1">${product.barcode}</p>
+                </div>
+
+                <!-- Coin Preview -->
+                <div class="bg-gradient-to-r from-yellow-900 to-yellow-800 p-4 rounded-xl mb-4">
+                    <h4 class="text-yellow-400 font-medium mb-2 flex items-center text-sm">
+                        <i class="fas fa-coins mr-2"></i>
+                        coin preview
+                    </h4>
+                    <div class="grid grid-cols-3 gap-3 text-center text-xs">
+                        <div>
+                            <p class="font-bold text-green-400">+${coinData.earned}</p>
+                            <p class="text-yellow-200">protein bonus</p>
+                        </div>
+                        <div>
+                            <p class="font-bold text-red-400">-${coinData.lost}</p>
+                            <p class="text-yellow-200">allergen penalty</p>
+                        </div>
+                        <div>
+                            <p class="font-bold text-yellow-400">${coinData.net > 0 ? '+' : ''}${coinData.net}</p>
+                            <p class="text-yellow-200">net gain</p>
+                        </div>
+                    </div>
+                </div>
+                
+                ${allergenWarning}
+                
+                ${allergenChips ? `
+                <div class="mb-6">
+                    <h4 class="text-sm font-medium text-dark mb-3 text-center">detected allergens</h4>
+                    <div class="text-center">
+                        ${allergenChips}
+                    </div>
+                </div>` : ''}
+                
+                ${symptomChips ? `
+                <div class="mb-6">
+                    <h4 class="text-sm font-medium text-dark mb-3 text-center">potential symptoms</h4>
+                    <div class="text-center">
+                        ${symptomChips}
+                    </div>
+                </div>` : ''}
+                
+                <div class="mb-6">
+                    <h4 class="text-sm font-medium text-gray-dark mb-3 text-center uppercase tracking-wider">nutrition per 100g</h4>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="stat-card p-4 rounded-xl text-center">
+                            <p class="text-2xl font-bold text-orange-400">${Math.round(product.nutrition.calories)}</p>
+                            <p class="text-xs text-gray-light uppercase tracking-wide">calories</p>
+                        </div>
+                        <div class="stat-card p-4 rounded-xl text-center">
+                            <p class="text-2xl font-bold text-red-400">${Math.round(product.nutrition.fat)}g</p>
+                            <p class="text-xs text-gray-light uppercase tracking-wide">fat</p>
+                        </div>
+                        <div class="stat-card p-4 rounded-xl text-center">
+                            <p class="text-2xl font-bold text-blue-400">${Math.round(product.nutrition.carbs)}g</p>
+                            <p class="text-xs text-gray-light uppercase tracking-wide">carbs</p>
+                        </div>
+                        <div class="stat-card p-4 rounded-xl text-center border-2 border-green-400">
+                            <p class="text-2xl font-bold text-green-400">${Math.round(product.nutrition.protein)}g</p>
+                            <p class="text-xs text-green-300 uppercase tracking-wide">protein</p>
+                            <p class="text-xs text-green-300 mt-1">+${coinData.earned} coins</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mb-6">
+                    <div class="grid grid-cols-4 gap-2 text-center">
+                        <div>
+                            <p class="font-semibold text-gray-dark">${Math.round(product.nutrition.fiber)}g</p>
+                            <p class="text-xs text-gray-light">fiber</p>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-gray-dark">${Math.round(product.nutrition.sugar)}g</p>
+                            <p class="text-xs text-gray-light">sugar</p>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-gray-dark">${Math.round(product.nutrition.salt)}g</p>
+                            <p class="text-xs text-gray-light">salt</p>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-gray-dark">${Math.round(product.nutrition.sodium)}mg</p>
+                            <p class="text-xs text-gray-light">sodium</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-gray-800 rounded-xl p-4">
+                    <h4 class="text-sm font-medium text-dark mb-2">ingredients</h4>
+                    <p class="text-sm text-gray-dark">${product.ingredients}</p>
+                </div>
+            `;
+            
+            productInfo.classList.remove('hidden');
+        }
+
+        // Add to tracker with coin system
+        function addToTracker() {
+            if (currentProduct) {
+                const coinData = calculateCoins(currentProduct);
+                
+                const foodItem = {
+                    ...currentProduct,
+                    timestamp: new Date().toISOString(),
+                    date: new Date().toDateString(),
+                    coinsData: coinData
+                };
+                
+                // Update coins
+                coins += coinData.net;
+                localStorage.setItem('coins', coins.toString());
+                
+                foodHistory.unshift(foodItem);
+                localStorage.setItem('foodHistory', JSON.stringify(foodHistory));
+                
+                // Show coin animation
+                showCoinAnimation(coinData.net);
+                updateCoinDisplay();
+                
+                alert(`added to tracker! ${coinData.net > 0 ? 'earned' : 'lost'} ${Math.abs(coinData.net)} coins`);
+                updateFoodHistory();
+                updateAnalytics();
+                updatePhysiqueTab();
+                updateProfileTab();
+                setupPetShop();
+            }
+        }
+
+        // Update food history display with coin info
+        function updateFoodHistory() {
+            const historyContainer = document.getElementById('foodHistory');
+            const totalCoinsEarned = document.getElementById('totalCoinsEarned');
+            
+            // Calculate total coins from history
+            const totalEarned = foodHistory.reduce((sum, item) => sum + (item.coinsData?.earned || 0), 0);
+            const totalLost = foodHistory.reduce((sum, item) => sum + (item.coinsData?.lost || 0), 0);
+            const netTotal = totalEarned - totalLost;
+            
+            if (totalCoinsEarned) {
+                totalCoinsEarned.textContent = netTotal;
+            }
+            
+            if (foodHistory.length === 0) {
+                historyContainer.innerHTML = `
+                    <div class="text-center py-12">
+                        <div class="w-20 h-20 mx-auto mb-4 bg-gray-800 rounded-2xl flex items-center justify-center">
+                            <i class="fas fa-utensils text-2xl text-gray-600"></i>
+                        </div>
+                        <p class="text-gray-light text-sm">no foods tracked yet</p>
+                        <p class="text-gray-lighter text-xs">start scanning to build your history</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            historyContainer.innerHTML = foodHistory.map((item, index) => `
+                <div class="food-item food-item-bg rounded-2xl p-4 shadow-sm">
+                    <div class="flex items-start space-x-4">
+                        <div class="w-16 h-16 flex-shrink-0 rounded-xl overflow-hidden bg-gray-800">
+                            ${item.image ? 
+                                `<img src="${item.image}" alt="Product image of ${item.name}" class="w-full h-full object-cover">` :
+                                `<img src="https://placehold.co/64x64" alt="Placeholder for ${item.name} - processed food product package" class="w-full h-full object-cover">`
+                            }
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex justify-between items-start mb-1">
+                                <h4 class="font-semibold text-dark truncate flex-1">${item.name}</h4>
+                                ${item.coinsData ? `
+                                    <div class="flex items-center gap-1 ml-2">
+                                        <div class="coin-icon" style="width: 14px; height: 14px; font-size: 8px;">C</div>
+                                        <span class="text-xs font-medium ${item.coinsData.net > 0 ? 'coin-gain' : 'coin-loss'}">
+                                            ${item.coinsData.net > 0 ? '+' : ''}${item.coinsData.net}
+                                        </span>
+                                    </div>
+                                ` : ''}
+                            </div>
+                            <p class="text-sm text-gray-dark truncate">${item.brand}</p>
+                            <p class="text-xs text-gray-light">${new Date(item.timestamp).toLocaleString()}</p>
+                            <div class="mt-2 flex flex-wrap gap-2 text-xs">
+                                <span class="text-orange-400 font-medium">${Math.round(item.nutrition.calories)}cal</span>
+                                <span class="text-red-400">${Math.round(item.nutrition.fat)}g fat</span>
+                                <span class="text-blue-400">${Math.round(item.nutrition.carbs)}g carbs</span>
+                                <span class="text-green-400">${Math.round(item.nutrition.protein)}g protein</span>
+                            </div>
+                            ${item.detectedAllergens && item.detectedAllergens.length > 0 ? 
+                                `<div class="mt-2">${item.detectedAllergens.map(allergen => `<span class="allergen-chip">${allergen}</span>`).join('')}</div>` : 
+                                ''
+                            }
+                        </div>
+                        <button onclick="removeFromHistory(${index})" class="text-gray-lighter hover:text-red-400 p-2 transition-colors">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Remove from history
+        function removeFromHistory(index) {
+            if (confirm('remove this item?')) {
+                const removedItem = foodHistory[index];
+                
+                // Refund/subtract coins
+                if (removedItem.coinsData) {
+                    coins -= removedItem.coinsData.net;
+                    localStorage.setItem('coins', coins.toString());
+                    updateCoinDisplay();
+                }
+                
+                foodHistory.splice(index, 1);
+                localStorage.setItem('foodHistory', JSON.stringify(foodHistory));
+                updateFoodHistory();
+                updateAnalytics();
+                updatePhysiqueTab();
+                updateProfileTab();
+                setupPetShop();
+            }
+        }
+
+        // Clear history
+        function clearHistory() {
+            if (confirm('clear all history?')) {
+                foodHistory = [];
+                coins = 0;
+                localStorage.setItem('foodHistory', JSON.stringify(foodHistory));
+                localStorage.setItem('coins', coins.toString());
+                updateCoinDisplay();
+                updateFoodHistory();
+                updateAnalytics();
+                updatePhysiqueTab();
+                updateProfileTab();
+                setupPetShop();
+            }
+        }
+
+        // Update allergen analysis
+        function updateAllergenAnalysis() {
+            const today = new Date().toDateString();
+            const todayItems = foodHistory.filter(item => item.date === today);
+            
+            const allergenContainer = document.getElementById('allergenAnalysis');
+            const allergenCounts = {};
+            const symptomCounts = {};
+            
+            todayItems.forEach(item => {
+                if (item.detectedAllergens) {
+                    item.detectedAllergens.forEach(allergen => {
+                        allergenCounts[allergen] = (allergenCounts[allergen] || 0) + 1;
+                        if (allergenDatabase[allergen]) {
+                            allergenDatabase[allergen].forEach(symptom => {
+                                symptomCounts[symptom] = (symptomCounts[symptom] || 0) + 1;
+                            });
+                        }
+                    });
+                }
+            });
+
+            const hasAllergens = Object.keys(allergenCounts).length > 0;
+            
+            if (!hasAllergens) {
+                allergenContainer.innerHTML = `
+                    <div class="text-center py-8">
+                        <div class="w-16 h-16 mx-auto mb-4 bg-green-900 rounded-2xl flex items-center justify-center">
+                            <i class="fas fa-shield-alt text-2xl text-green-400"></i>
+                        </div>
+                        <p class="text-green-400 text-sm font-medium">no allergens detected today</p>
+                        <p class="text-gray-light text-xs">your food appears allergen-safe</p>
+                    </div>
+                `;
+            } else {
+                const allergenChips = Object.entries(allergenCounts)
+                    .map(([allergen, count]) => `<span class="allergen-chip">${allergen} (${count}x)</span>`)
+                    .join('');
+                
+                const symptomChips = Object.entries(symptomCounts)
+                    .slice(0, 8)
+                    .map(([symptom, count]) => `<span class="symptom-chip">${symptom} (${count}x)</span>`)
+                    .join('');
+
+                allergenContainer.innerHTML = `
+                    <div class="allergen-section">
+                        <h4 class="text-red-400 font-medium mb-3 flex items-center text-sm">
+                            <i class="fas fa-exclamation-triangle mr-2"></i>
+                            allergens in today's food
+                        </h4>
+                        <div>${allergenChips}</div>
+                    </div>
+                    
+                    ${symptomChips ? `
+                    <div class="symptom-section">
+                        <h4 class="text-yellow-400 font-medium mb-3 flex items-center text-sm">
+                            <i class="fas fa-heartbeat mr-2"></i>
+                            potential symptoms to watch for
+                        </h4>
+                        <div>${symptomChips}</div>
+                    </div>` : ''}
+                `;
+            }
+        }
+
+        // Update analytics
+        function updateAnalytics() {
+            const today = new Date().toDateString();
+            const todayItems = foodHistory.filter(item => item.date === today);
+            
+            const totalCalories = todayItems.reduce((sum, item) => sum + item.nutrition.calories, 0);
+            const totalFat = todayItems.reduce((sum, item) => sum + item.nutrition.fat, 0);
+            const totalCarbs = todayItems.reduce((sum, item) => sum + item.nutrition.carbs, 0);
+            const totalProtein = todayItems.reduce((sum, item) => sum + item.nutrition.protein, 0);
+            
+            const dailySummary = document.getElementById('dailySummary');
+            dailySummary.innerHTML = `
+                <div class="space-y-4">
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-medium text-gray-dark">calories</span>
+                            <span class="font-bold text-orange-400">${Math.round(totalCalories)}</span>
+                        </div>
+                        <div class="w-full bg-gray-700 rounded-full h-2">
+                            <div class="nutrition-bar bg-gradient-to-r from-orange-400 to-orange-500 h-2 rounded-full" style="width: ${Math.min((totalCalories / 2000) * 100, 100)}%"></div>
+                        </div>
+                        <p class="text-xs text-gray-light mt-1">goal: 2000</p>
+                    </div>
+                    
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-medium text-gray-dark">fat</span>
+                            <span class="font-bold text-red-400">${Math.round(totalFat)}g</span>
+                        </div>
+                        <div class="w-full bg-gray-700 rounded-full h-2">
+                            <div class="nutrition-bar bg-gradient-to-r from-red-400 to-red-500 h-2 rounded-full" style="width: ${Math.min((totalFat / 65) * 100, 100)}%"></div>
+                        </div>
+                        <p class="text-xs text-gray-light mt-1">goal: 65g</p>
+                    </div>
+                    
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-medium text-gray-dark">carbs</span>
+                            <span class="font-bold text-blue-400">${Math.round(totalCarbs)}g</span>
+                        </div>
+                        <div class="w-full bg-gray-700 rounded-full h-2">
+                            <div class="nutrition-bar bg-gradient-to-r from-blue-400 to-blue-500 h-2 rounded-full" style="width: ${Math.min((totalCarbs / 300) * 100, 100)}%"></div>
+                        </div>
+                        <p class="text-xs text-gray-light mt-1">goal: 300g</p>
+                    </div>
+                    
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-medium text-gray-dark">protein</span>
+                            <span class="font-bold text-green-400">${Math.round(totalProtein)}g</span>
+                        </div>
+                        <div class="w-full bg-gray-700 rounded-full h-2">
+                            <div class="nutrition-bar bg-gradient-to-r from-green-400 to-green-500 h-2 rounded-full" style="width: ${Math.min((totalProtein / 50) * 100, 100)}%"></div>
+                        </div>
+                        <p class="text-xs text-gray-light mt-1">goal: 50g</p>
+                    </div>
+                </div>
+            `;
+
+            updateAllergenAnalysis();
+            updateDietAnalysis(todayItems);
+            updateWeeklyChart();
+        }
+
+        // Diet analysis
+        function updateDietAnalysis(todayItems) {
+            const analysis = document.getElementById('dietAnalysis');
+            
+            const totalCalories = todayItems.reduce((sum, item) => sum + item.nutrition.calories, 0);
+            const highProcessed = todayItems.filter(item => item.nova_group >= 3).length;
+            const lowGrade = todayItems.filter(item => ['d', 'e'].includes(item.nutrition_grades)).length;
+            
+            let dietScore = 100;
+            let recommendations = [];
+            
+            if (totalCalories > 2500) {
+                dietScore -= 20;
+                recommendations.push("consider reducing portions");
+            } else if (totalCalories < 1200) {
+                dietScore -= 15;
+                recommendations.push("you may need more calories");
+            }
+            
+            if (highProcessed > todayItems.length / 2) {
+                dietScore -= 25;
+                recommendations.push("try more whole foods");
+            }
+            
+            if (lowGrade > 0) {
+                dietScore -= 15;
+                recommendations.push("some foods have poor nutrition grades");
+            }
+            
+            if (recommendations.length === 0) {
+                recommendations.push("great job! diet looks balanced");
+            }
+            
+            let scoreColor = 'text-red-400';
+            let scoreBg = 'bg-red-900';
+            let scoreIcon = 'fas fa-frown';
+            
+            if (dietScore >= 80) {
+                scoreColor = 'text-green-400';
+                scoreBg = 'bg-green-900';
+                scoreIcon = 'fas fa-smile';
+            } else if (dietScore >= 60) {
+                scoreColor = 'text-yellow-400';
+                scoreBg = 'bg-yellow-900';
+                scoreIcon = 'fas fa-meh';
+            }
+            
+            analysis.innerHTML = `
+                <div class="${scoreBg} p-6 rounded-2xl text-center mb-4">
+                    <i class="${scoreIcon} text-3xl ${scoreColor} mb-2"></i>
+                    <h4 class="font-medium text-dark mb-2">diet score</h4>
+                    <div class="${scoreColor} text-3xl font-bold">${Math.max(dietScore, 0)}/100</div>
+                </div>
+                
+                <div class="space-y-3">
+                    ${recommendations.map(rec => `
+                        <div class="bg-blue-900 p-4 rounded-xl border-l-4 border-blue-400">
+                            <p class="text-sm text-blue-200">${rec}</p>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // Initialize weekly chart
+        function initializeWeeklyChart() {
+            const ctx = document.getElementById('weeklyChart').getContext('2d');
+            if (weeklyChart) {
+                weeklyChart.destroy(); // Destroy existing chart instance if it exists
+            }
+            weeklyChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'calories',
+                        data: [0, 0, 0, 0, 0, 0, 0],
+                        borderColor: 'rgb(99, 102, 241)',
+                        backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                color: '#cccccc'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            max: 3000,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#cccccc'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize body progress chart
+        function initializeBodyChart() {
+            const ctx = document.getElementById('bodyChart').getContext('2d');
+            if (bodyChart) {
+                bodyChart.destroy(); // Destroy existing chart instance if it exists
+            }
+            bodyChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+                    datasets: [
+                        {
+                            label: 'Weight (kg)',
+                            data: [70, 69.5, 69, 68.5],
+                            borderColor: 'rgb(99, 102, 241)',
+                            backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                            yAxisID: 'y',
+                        },
+                        {
+                            label: 'Body Fat %',
+                            data: [20, 19.5, 19, 18.5],
+                            borderColor: 'rgb(245, 158, 11)',
+                            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                            yAxisID: 'y1',
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: {
+                                color: '#cccccc',
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#cccccc',
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#cccccc',
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            grid: {
+                                drawOnChartArea: false,
+                            },
+                            ticks: {
+                                color: '#cccccc',
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update weekly chart
+        function updateWeeklyChart() {
+            if (!weeklyChart) return;
+            
+            const weekData = [0, 0, 0, 0, 0, 0, 0];
+            const today = new Date();
+            
+            for (let i = 0; i < 7; i++) {
+                const date = new Date(today);
+                date.setDate(today.getDate() - (6 - i));
+                const dateString = date.toDateString();
+                
+                const dayItems = foodHistory.filter(item => item.date === dateString);
+                weekData[i] = dayItems.reduce((sum, item) => sum + item.nutrition.calories, 0);
+            }
+            
+            weeklyChart.data.datasets[0].data = weekData;
+            weeklyChart.update();
+        }
+
+        // Update body chart with current data
+        function updateBodyChart() {
+            if (!bodyChart || !bodyStats) return;
+            
+            const currentWeight = bodyStats.weight;
+            // Example data, in a real app this would come from historical bodyStats
+            const weightData = [currentWeight + 1, currentWeight + 0.5, currentWeight, currentWeight - 0.5]; 
+            
+            const heightM = bodyStats.height / 100;
+            const currentBmi = currentWeight / (heightM * heightM);
+            // Example body fat calculation, in a real app this would be more accurate or from input
+            const currentBodyFat = Math.max(10, (1.20 * currentBmi) + (0.23 * 25) - 16.2); 
+            const fatData = [currentBodyFat + 1, currentBodyFat + 0.5, currentBodyFat, currentBodyFat - 0.5];
+            
+            bodyChart.data.datasets[0].data = weightData;
+            bodyChart.data.datasets[1].data = fatData;
+            bodyChart.update();
+        }
+
+        // Show/hide loading
+        function showLoading(show) {
+            const spinner = document.getElementById('loadingSpinner');
+            const productInfo = document.getElementById('productInfo');
+            
+            if (show) {
+                spinner.classList.remove('hidden');
+                productInfo.classList.add('hidden');
+            } else {
+                spinner.classList.add('hidden');
+            }
+        }
+
+        // Handle enter key in manual input
+        document.getElementById('manualBarcode').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchProduct();
+            }
+        });
+    </script>
+</body>
+</html>
